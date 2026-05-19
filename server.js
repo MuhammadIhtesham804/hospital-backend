@@ -5,8 +5,21 @@ require('dotenv').config();
 
 const app = express();
 
-// Middleware
-app.use(cors());
+// ============ CORS CONFIGURATION (FIXED) ============
+const corsOptions = {
+  origin: [
+    'https://medi-care-hospital-management-syste-one.vercel.app',
+    'https://medi-care-hospital-management-system.vercel.app',
+    'http://localhost:3000',
+    'http://localhost:3001'
+  ],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions)); // Preflight requests handle karne ke liye
 app.use(express.json());
 
 console.log('🚀 Server starting...');
@@ -22,7 +35,6 @@ const doctors = [
   { _id: '2', name: 'Fatima Ali', specialization: 'Neurologist', contact: '444555666', fee: 2500 }
 ];
 
-// IMPORTANT: Appointments array - INITIAL DATA
 const appointments = [
   { 
     _id: '1', 
@@ -35,6 +47,7 @@ const appointments = [
   }
 ];
 
+// Default users array with admin
 const users = [
   { id: '0', name: 'Admin User', email: 'admin@medicare.com', password: 'admin123' }
 ];
@@ -87,21 +100,17 @@ app.delete('/api/doctors/:id', (req, res) => {
   }
 });
 
-// ============ APPOINTMENTS - FIXED ============
-
-// GET all appointments
+// Appointments
 app.get('/api/appointments', (req, res) => {
   console.log('📋 GET appointments - Returning:', appointments.length, 'appointments');
   res.json(appointments);
 });
 
-// POST new appointment
 app.post('/api/appointments', (req, res) => {
   console.log('📝 POST appointment - Request body:', req.body);
   
   const { patientId, doctorId, date, time, reason } = req.body;
   
-  // Find patient and doctor full details
   const patient = patients.find(p => p._id === patientId);
   const doctor = doctors.find(d => d._id === doctorId);
   
@@ -121,12 +130,10 @@ app.post('/api/appointments', (req, res) => {
   appointments.push(newAppointment);
   console.log('✅ Appointment added successfully!');
   console.log('📊 Total appointments now:', appointments.length);
-  console.log('📝 New appointment:', newAppointment);
   
   res.status(201).json(newAppointment);
 });
 
-// DELETE appointment
 app.delete('/api/appointments/:id', (req, res) => {
   const index = appointments.findIndex(a => a._id === req.params.id);
   if (index !== -1) {
@@ -138,8 +145,7 @@ app.delete('/api/appointments/:id', (req, res) => {
   }
 });
 
-// ============ AUTH ROUTES ============
-
+// Auth Routes
 app.post('/api/auth/register', (req, res) => {
   const { name, email, password } = req.body;
   
@@ -157,21 +163,25 @@ app.post('/api/auth/register', (req, res) => {
 
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
+  console.log('🔐 Login attempt:', email);
   
   const user = users.find(u => u.email === email && u.password === password);
   
   if (user) {
     const token = jwt.sign({ email, name: user.name }, 'secretkey', { expiresIn: '7d' });
+    console.log('✅ Login successful:', email);
     return res.json({ token, user: { name: user.name, email: user.email } });
   }
   
+  console.log('❌ Login failed:', email);
   res.status(401).json({ message: 'Invalid credentials' });
 });
 
 // ============ START SERVER ============
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`✅ Server running on http://localhost:${PORT}`);
-  console.log(`📍 API available at http://localhost:${PORT}/api`);
+  console.log(`✅ Server running on port ${PORT}`);
+  console.log(`📍 API available at /api`);
   console.log(`📊 Initial appointments count: ${appointments.length}`);
+  console.log(`👥 Available users: ${users.map(u => u.email).join(', ')}`);
 });
